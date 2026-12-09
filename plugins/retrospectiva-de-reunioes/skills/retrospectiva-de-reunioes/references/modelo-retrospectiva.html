@@ -157,15 +157,39 @@ td a{font-weight:700;text-decoration:none}
 .share-status{margin:8px 0 0;min-height:1.5em;font-size:13px;color:var(--muted)}
 @media print{.share-open,.share-dialog{display:none!important}}
 
+
+.kw-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.kw-tools label{font-weight:700}
+.kw-tools input{min-width:0;width:min(280px,100%);font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px}
+.kw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .kw-rank-title{margin:0 0 7px;font-size:17px}
-.kw-rank{margin:0;padding-left:2.6em}
-.kw-rank li{padding:7px 0;border-bottom:1px solid var(--line)}
+.kw-rank{margin:0;padding-left:2.1em}
+.kw-rank li{border-bottom:1px solid var(--line)}
 .kw-rank li:last-child{border-bottom:0}
 .kw-rank li::marker{font-weight:800;color:var(--red-deep)}
-.kw-rank-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.kw-rank-row span:first-child{overflow-wrap:anywhere;font-weight:700}
-.kw-rank-count{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
-
+.kw-rank-row,.kw-month{cursor:pointer;color:inherit;font:inherit}
+.kw-rank-row{width:100%;display:grid;grid-template-columns:minmax(0,2fr) minmax(24px,1fr) auto;align-items:center;text-align:left;gap:8px;padding:7px 5px;background:transparent;border:0;border-radius:8px}
+.kw-rank-row:hover,.kw-rank-row[aria-pressed=true],.kw-month[aria-pressed=true]{background:var(--pink-2)}
+.kw-rank-name{overflow-wrap:anywhere;font-weight:700}
+.kw-rank-count,.kw-date{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.kw-rank-track{height:5px;background:var(--line);border-radius:99px;overflow:hidden}
+.kw-rank-fill{display:block;width:var(--width);height:100%;background:var(--red);border-radius:99px;transform-origin:left;animation:kw-grow .32s ease-out both}
+@keyframes kw-grow{from{transform:scaleX(0)}}
+button.kw{font-family:inherit;cursor:pointer}
+button.kw:hover,button.kw[aria-pressed=true]{border-color:var(--red-deep);background:var(--pink);color:var(--red-deep)}
+.kw-rank-row:focus-visible,.kw-month:focus-visible,button.kw:focus-visible{outline:2px solid var(--red-deep);outline-offset:2px}
+.kw-detail-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.kw-detail h4{margin:16px 0 3px}
+.kw-monthly{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,54px),1fr));gap:5px}
+.kw-month{display:flex;align-items:center;flex-direction:column;gap:4px;padding:3px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12px}
+.kw-month:disabled{cursor:default;color:var(--muted)}
+.kw-month-track{display:block;position:relative;width:min(100%,24px);height:42px;border-radius:4px;background:var(--panel);overflow:hidden}
+.kw-month-fill{position:absolute;inset:auto 0 0;height:var(--height);background:var(--red);border-radius:4px}
+.kw-results{max-height:230px;overflow:auto;margin:4px 0;padding-left:1.55em}
+.kw-results li{padding:4px 0}
+.kw-date{margin-right:8px}
+@media(max-width:740px){.kw-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.kw-rank-fill{animation:none}}
 .benchmark-details summary{cursor:pointer;font-weight:750}
 .benchmark-details[open] summary{margin-bottom:7px}
 
@@ -211,7 +235,7 @@ td a{font-weight:700;text-decoration:none}
 </section>
 
 <section id="palavras">
-  <div class="head"><div class="num">3</div><div><h2>Palavras-chave</h2><p class="sub">As palavras-chave das reuniões, agrupadas por sinônimo. O tamanho indica em quantas reuniões aparecem. Use os botões para ver cada trimestre.</p></div></div>
+  <div class="head"><div class="num">3</div><div><h2>Palavras-chave</h2><p class="sub">As palavras-chave das reuniões, agrupadas por sinônimo. Clique em uma palavra para ver quando ela apareceu e quais reuniões a mencionaram.</p></div></div>
   <div class="tabs" id="kw-tabs">
     <button class="btn" data-q="0" aria-pressed="true" type="button">Período todo</button>
     <button class="btn" data-q="1" aria-pressed="false" type="button">1º tri</button>
@@ -219,10 +243,25 @@ td a{font-weight:700;text-decoration:none}
     <button class="btn" data-q="3" aria-pressed="false" type="button">3º tri</button>
     <button class="btn" data-q="4" aria-pressed="false" type="button">4º tri</button>
   </div>
-  <div class="card"><div class="cloud" id="c-palavras"></div></div>
-  <div class="card">
-    <h3 class="kw-rank-title">Ranking de palavras-chave</h3>
-    <div id="c-palavras-ranking"></div>
+  <div class="kw-tools">
+    <label for="kw-search">Buscar palavra-chave</label>
+    <input type="search" id="kw-search" placeholder="Ex.: planejamento" autocomplete="off">
+  </div>
+  <article class="card kw-detail" id="kw-detail" aria-labelledby="kw-selected" hidden>
+    <div class="kw-detail-head">
+      <div><h3 id="kw-selected" class="kw-rank-title"></h3><p id="kw-total" class="sub" role="status"></p></div>
+      <button id="kw-clear" class="btn" type="button">Limpar seleção</button>
+    </div>
+    <h4>Evolução por mês</h4>
+    <p class="sub">Selecione um mês para ver suas reuniões.</p>
+    <div id="kw-monthly" class="kw-monthly" role="group" aria-label="Filtrar reuniões por mês"></div>
+    <h4 id="kw-results-title"></h4>
+    <p id="kw-no-results" class="empty" hidden>Nenhuma reunião com essa palavra no recorte.</p>
+    <ol id="kw-results" class="kw-results" aria-labelledby="kw-results-title"></ol>
+  </article>
+  <div class="kw-grid">
+    <div class="card"><h3 class="kw-rank-title">Nuvem de palavras</h3><div class="cloud" id="c-palavras"></div></div>
+    <div class="card"><h3 class="kw-rank-title">Ranking de palavras-chave</h3><div id="c-palavras-ranking"></div></div>
   </div>
 </section>
 
@@ -3854,16 +3893,17 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     const peakRows = peakMonths.length > 1
       ? [peakMonths.slice(0, 4).map((key) => monthText(key, compactMonth)).join(' · ') + (peakMonths.length > 4 ? ' · +' + (peakMonths.length - 4) : '')]
       : [];
-    function approvedRanking(approved, totals) {
+    function approvedEntries(approved, totals) {
       if (!Array.isArray(approved)) return [];
       const available = new Set(approved);
       return totals.filter((entry) => available.has(entry.k))
         .sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'pt-BR'))
-        .slice(0, 3)
-        .map((entry, index) => (index + 1) + '. ' + entry.k + '  ·  ' + integer.format(entry.n));
+        .slice(0, 3);
     }
+    const approvedRanking = (approved, totals) => approvedEntries(approved, totals)
+      .map((entry, index) => (index + 1) + '. ' + entry.k + '  ·  ' + integer.format(entry.n));
     const topics = approvedRanking(D.assuntos_compartilhaveis, temas);
-    const keywords = approvedRanking(D.palavras_compartilhaveis, count(R, 'palavras'));
+    const keywords = approvedEntries(D.palavras_compartilhaveis, count(R, 'palavras'));
     const commonTopics = approvedRanking(D.assuntos_compartilhaveis, benchmark);
     const decimal = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 2});
     function manualCount(input) {
@@ -3883,7 +3923,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       {id: 'assuntos', label: 'Assuntos mais falados', colors: ['#3b102d', '#aa1238', '#ffb3ae'], content: () =>
         topics.length ? {rows: topics, note: 'Reuniões em que cada assunto apareceu'} : null},
       {id: 'palavras', label: 'Palavras-chave', colors: ['#361543', '#8c306a', '#ffe4a2'], content: () =>
-        keywords.length ? {rows: keywords, note: 'Reuniões em que cada palavra apareceu'} : null},
+        keywords.length ? {keywordEntries: keywords, note: 'Reuniões em que cada palavra apareceu'} : null},
       {id: 'benchmark', label: 'Temas em comum', colors: ['#272044', '#3d506b', '#bfe4ff'], content: () =>
         commonTopics.length ? {rows: commonTopics, note: 'Presença entre ' + integer.format(nCli) + ' contextos identificados'} : null},
       {id: 'mes', label: 'Mês com mais reuniões', colors: ['#312044', '#6b3e14', '#ffe2a4'], content: () =>
@@ -3928,7 +3968,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 
     function draw(index, elapsed = segment, animated = false) {
       const card = sequence[index], height = canvas.height, [base, accent, light] = card.colors;
-      const {value, note, rows = [], counter} = card.content();
+      const {value, note, rows = [], counter, keywordEntries} = card.content();
       const easeOut = (milliseconds, delay = 0) => 1 - (1 - Math.max(0, Math.min(1, (elapsed - delay) / milliseconds))) ** 3;
       const enter = animated ? easeOut(780) : 1;
       const background = ctx.createLinearGradient(0, 0, 1080, height);
@@ -3978,7 +4018,27 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       ctx.translate(0, (1 - enter) * 105);
       ctx.globalAlpha = enter;
       centered(card.label.toLocaleUpperCase('pt-BR'), height * .37, 48, light);
-      if (value !== undefined) {
+      if (keywordEntries) {
+        keywordEntries.forEach((entry, i) => {
+          const reveal = animated ? easeOut(1050, 230 + i * 260) : 1;
+          const y = height * (.453 + i * .085);
+          ctx.save();
+          ctx.globalAlpha = reveal;
+          ctx.translate((1 - reveal) * 150, 0);
+          ctx.font = '800 51px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#fff';
+          ctx.fillText((i + 1) + '. ' + entry.k, 130, y, 690);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = light;
+          ctx.fillText(integer.format(Math.round(entry.n * reveal)), 950, y, 105);
+          ctx.fillStyle = '#ffffff3b';
+          ctx.fillRect(130, y + 16, 820, 9);
+          ctx.fillStyle = light;
+          ctx.fillRect(130, y + 16, 820 * entry.n / keywordEntries[0].n * reveal, 9);
+          ctx.restore();
+        });
+      } else if (value !== undefined) {
         const visibleValue = animated && counter ? counter(easeOut(1100, 160)) : value;
         const scale = .84 + .16 * (animated ? easeOut(700, 110) : 1);
         ctx.save();
@@ -4361,36 +4421,124 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     bars($('c-temas'), rows, {on: S.tema, click: (r) => set({tema: S.tema === r.k ? '' : r.k}), pct: (r) => Math.round(100 * r.n / Math.max(1, base.length)) + '%', right: (r) => r.cl + (r.cl === 1 ? ' contexto' : ' contextos')});
   }
 
-  // ---------- 3. palavras ----------
-  function drawPalavras() {
-    const box = $('c-palavras'); box.replaceChildren();
-    const matches = R.filter((r) => match(r) && (!S.q || tri(r) === S.q));
-    const ranked = count(matches, 'palavras').sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'pt-BR'));
-    const ranking = $('c-palavras-ranking');
-    ranking.replaceChildren();
-    if (ranked.length) {
-      const list = el('ol', 'kw-rank');
-      ranked.slice(0, 10).forEach((entry) => {
-        const li = el('li');
-        const row = el('div', 'kw-rank-row');
-        row.append(el('span', null, entry.k), el('span', 'kw-rank-count', entry.n + (entry.n === 1 ? ' reunião' : ' reuniões')));
-        li.append(row);
-        list.append(li);
-      });
-      ranking.append(list);
-    } else {
-      ranking.append(el('div', 'empty', 'Nenhuma palavra-chave com esse filtro.'));
+
+  // ---------- 3. palavras-chave ----------
+  const keywordSearch = $('kw-search');
+  const keywordDetail = $('kw-detail');
+  let activeKeyword = '', activeKeywordMonth = '';
+  const searchKey = (value) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+  const keywordCount = (n) => n + (n === 1 ? ' reunião' : ' reuniões');
+  const inQuarter = (month) => !S.q || Math.ceil(month / 3) === S.q;
+
+  keywordSearch.addEventListener('input', drawPalavras);
+  $('kw-clear').onclick = () => {
+    activeKeyword = activeKeywordMonth = '';
+    drawPalavras();
+    keywordSearch.focus();
+  };
+
+  function keywordButton(entry, className, host) {
+    const button = el('button', className);
+    button.type = 'button';
+    button.dataset.keyword = entry.k;
+    button.setAttribute('aria-pressed', String(activeKeyword === entry.k));
+    button.setAttribute('aria-controls', 'kw-detail');
+    button.onclick = () => {
+      activeKeyword = activeKeyword === entry.k ? '' : entry.k;
+      activeKeywordMonth = '';
+      drawPalavras();
+      Array.from(host.querySelectorAll('button[data-keyword]'))
+        .find((candidate) => candidate.dataset.keyword === entry.k)?.focus({preventScroll: true});
+    };
+    return button;
+  }
+
+  function showKeyword(meetings) {
+    keywordDetail.hidden = !activeKeyword;
+    if (!activeKeyword) return;
+    const found = meetings.filter((meeting) => (meeting.palavras || []).includes(activeKeyword));
+    const counts = new Map();
+    for (const meeting of found) {
+      const key = meeting.data.slice(0, 7);
+      counts.set(key, (counts.get(key) || 0) + 1);
     }
-    let rows = ranked;
-    if (rows.filter((r) => r.n >= 2).length >= 12) rows = rows.filter((r) => r.n >= 2);
-    rows = rows.slice(0, 30);
-    if (!rows.length) { box.append(el('div', 'empty', 'Nenhuma palavra-chave com esse filtro.')); return; }
+    if (!counts.has(activeKeywordMonth)) activeKeywordMonth = '';
+    $('kw-selected').textContent = activeKeyword;
+    $('kw-total').textContent = keywordCount(found.length) + ' de ' + meetings.length + ' no recorte';
+    const monthly = $('kw-monthly');
+    const max = Math.max(1, ...counts.values());
+    const months = periodMonths.filter(({key}) => inQuarter(Number(key.slice(5, 7))));
+    monthly.replaceChildren(...months.map(({key, label}) => {
+      const n = counts.get(key) || 0;
+      const button = el('button', 'kw-month');
+      button.type = 'button';
+      button.disabled = n === 0;
+      button.dataset.month = key;
+      button.setAttribute('aria-label', label + ', ' + keywordCount(n));
+      button.setAttribute('aria-pressed', String(activeKeywordMonth === key));
+      const fill = el('span', 'kw-month-fill');
+      fill.style.setProperty('--height', (100 * n / max) + '%');
+      const track = el('span', 'kw-month-track');
+      track.append(fill);
+      button.append(el('b', null, n), track, el('span', null, label));
+      button.onclick = () => {
+        activeKeywordMonth = activeKeywordMonth === key ? '' : key;
+        showKeyword(meetings);
+        Array.from(monthly.children).find((candidate) => candidate.dataset.month === key)?.focus({preventScroll: true});
+      };
+      return button;
+    }));
+    const visible = activeKeywordMonth ? found.filter((meeting) => meeting.data.startsWith(activeKeywordMonth)) : found;
+    $('kw-results-title').textContent = activeKeywordMonth
+      ? 'Reuniões de ' + months.find(({key}) => key === activeKeywordMonth).label
+      : 'Reuniões com este termo';
+    const results = $('kw-results');
+    results.replaceChildren(...visible.slice().reverse().map((meeting) => {
+      const item = el('li');
+      item.append(el('span', 'kw-date', ddmm(meeting.data)), link(meeting.reuniao, meeting.link));
+      return item;
+    }));
+    $('kw-no-results').hidden = visible.length > 0;
+  }
+
+  function drawPalavras() {
+    const cloud = $('c-palavras'), ranking = $('c-palavras-ranking');
+    const meetings = R.filter((r) => match(r) && inQuarter(mes(r)));
+    const query = searchKey(keywordSearch.value.trim());
+    const ranked = count(meetings, 'palavras')
+      .filter((entry) => !query || searchKey(entry.k).includes(query))
+      .sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'pt-BR'));
+    showKeyword(meetings);
+    cloud.replaceChildren();
+    ranking.replaceChildren();
+    if (!ranked.length) {
+      cloud.append(el('div', 'empty', 'Nenhuma palavra-chave com esse filtro.'));
+      ranking.append(el('div', 'empty', 'Nenhuma palavra-chave para ordenar.'));
+      return;
+    }
+    const list = el('ol', 'kw-rank');
+    ranked.slice(0, 10).forEach((entry) => {
+      const item = el('li');
+      const row = keywordButton(entry, 'kw-rank-row', ranking);
+      const label = el('span', 'kw-rank-name', entry.k);
+      const track = el('span', 'kw-rank-track');
+      const fill = el('span', 'kw-rank-fill');
+      fill.style.setProperty('--width', (100 * entry.n / ranked[0].n) + '%');
+      track.append(fill);
+      row.append(label, track, el('span', 'kw-rank-count', keywordCount(entry.n)));
+      item.append(row);
+      list.append(item);
+    });
+    ranking.append(list);
+    const frequent = ranked.filter((entry) => entry.n >= 2);
+    const rows = ((!query && frequent.length >= 12) ? frequent : ranked).slice(0, 30);
     const max = rows[0].n, min = rows[rows.length - 1].n;
-    rows.forEach((r, i) => {
-      const k = el('span', 'kw' + (i < 5 ? ' hot' : ''), r.k); k.append(el('small', null, String(r.n)));
-      k.style.fontSize = (12 + 14 * (max === min ? 0.5 : (r.n - min) / (max - min))) + 'px';
-      k.title = r.k + ': ' + r.n + ' reuniões' + (r.contextos.length ? ' — ' + r.contextos.join(', ') : '');
-      box.append(k);
+    rows.forEach((entry, index) => {
+      const button = keywordButton(entry, 'kw' + (index < 5 ? ' hot' : ''), cloud);
+      button.append(document.createTextNode(entry.k), el('small', null, String(entry.n)));
+      button.style.fontSize = (12 + 14 * (max === min ? 0.5 : (entry.n - min) / (max - min))) + 'px';
+      button.setAttribute('aria-label', entry.k + ', ' + keywordCount(entry.n));
+      cloud.append(button);
     });
   }
 

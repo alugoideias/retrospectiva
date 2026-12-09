@@ -1,7 +1,7 @@
 
 # Retrospectiva de Reuniões
 
-Gera um painel HTML interativo, um CSV e um resumo a partir de reuniões de qualquer tipo. O painel mantém as 11 seções da retrospectiva e mostra um ranking filtrável de palavras-chave e inclui um comparativo agregado de temas e exporta até oito destaques animados, em vídeo ou PNG, nos formatos Story (9:16) e Quadrado (1:1).
+Gera um painel HTML interativo, um CSV e um resumo a partir de reuniões de qualquer tipo. O painel mantém as 11 seções da retrospectiva e permite buscar palavras-chave, explorar a frequência por mês e ver as reuniões que mencionaram cada termo e inclui um comparativo agregado de temas e exporta até oito destaques animados, em vídeo ou PNG, nos formatos Story (9:16) e Quadrado (1:1).
 
 ## Começar
 
