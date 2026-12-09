@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Renan Nobles"
+  },
+  "description": "Gere retrospectivas de reuniões de qualquer tipo, com painel interativo, CSV e destaques em vídeo e PNG.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "defaultPrompt": "Crie uma retrospectiva das minhas reuniões de [DATA INICIAL] a [DATA FINAL].",
+        "developerName": "Renan Nobles",
+        "displayName": "Retrospectiva de Reuniões",
+        "longDescription": "Gere retrospectivas de reuniões de qualquer tipo, com painel interativo, CSV e destaques em vídeo e PNG.",
+        "shortDescription": "Resumo animado de reuniões"
+      }
+    }
+  },
+  "name": "retrospectiva-de-reunioes",
+  "version": "0.3.0"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "retrospectiva-reunioes",
+  "owner": {
+    "name": "Renan Nobles"
+  },
+  "description": "Gere retrospectivas de reuniões de qualquer tipo, com painel interativo, CSV e destaques em vídeo e PNG.",
+  "plugins": [
+    {
+      "name": "retrospectiva-de-reunioes",
+      "source": "./plugins/retrospectiva-de-reunioes"
+    }
+  ]
+}

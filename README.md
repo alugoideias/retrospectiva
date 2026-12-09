@@ -18,6 +18,12 @@ Cada pessoa usa as permissões da própria conta. Quando o assistente não expõ
 - **ChatGPT e Codex.** O repositório contém o marketplace e o manifesto do plugin. No Codex, adicione o repositório como marketplace. No ChatGPT gerenciado, um administrador pode importar o marketplace pelo console do workspace. [Pacotes de plugins](https://developers.openai.com/plugins/build/plugins) · [Importação pelo GitHub](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)
 - **Outros assistentes.** Em ferramentas compatíveis com Agent Skills, use a pasta `plugins/retrospectiva-de-reunioes/skills/retrospectiva-de-reunioes`. Você também pode fornecer `SKILL.md`, `references/fluxo.md` e `references/modelo-retrospectiva.html` a um assistente capaz de ler e gerar arquivos. [Especificação Agent Skills](https://agentskills.io/specification)
 
+Para gerar o ZIP de instalação do Claude a partir do repositório, execute na raiz do checkout:
+
+~~~sh
+python -m zipfile -c retrospectiva-skill-claude.zip plugins/retrospectiva-de-reunioes/skills/retrospectiva-de-reunioes
+~~~
+
 Os provedores disponíveis variam de acordo com o assistente. Se você usar Fireflies, pode instalá-lo pelo conector oficial ou pelo MCP recomendado pelo provedor. A skill também trabalha com outras fontes de reuniões. [Guia oficial do Fireflies](https://guide.fireflies.ai/articles/3039542843-learn-about-the-fireflies-mcp-server-connect-your-ai-tool)
 
 ## Compartilhar

@@ -1,0 +1,10 @@
+---
+name: retrospectiva-de-reunioes
+description: Use para fazer uma retrospectiva de reuniões de qualquer tipo a partir de fontes conectadas ou de arquivos fornecidos, com painel HTML interativo, CSV e destaques animados compartilháveis.
+---
+
+Crie uma retrospectiva do período solicitado. Use [o procedimento e esquema](references/fluxo.md) e [o modelo HTML](references/modelo-retrospectiva.html). O painel aceita qualquer equipe, empresa, projeto e tipo de reunião. O recorte padrão é o conjunto de reuniões acessíveis nas fontes pertinentes durante o período. Use a fonte indicada pelo usuário ou descubra as fontes já disponíveis neste assistente, conforme o procedimento. Aceite arquivos anexados como fonte ou complemento. Aplique recortes adicionais quando solicitados.
+
+Entregue o HTML preenchido, o CSV e um resumo curto. O botão **Compartilhar retrospectiva** permite selecionar oito tipos de cartão: horas de reuniões, clientes, assuntos mais falados, palavras-chave, temas em comum, mês com mais reuniões, negócios fechados e projetos entregues. Ofereça Story (9:16) ou Quadrado (1:1), PNG do cartão em prévia e vídeo animado com três segundos por cartão selecionado, em navegador compatível. Abra o HTML em navegador comum se a prévia embutida impedir os downloads. Os arquivos para redes sociais usam indicadores agregados e rótulos de assuntos e palavras-chave adequados para compartilhar. Se os negócios fechados ou projetos entregues não puderem ser confirmados, peça os totais conhecidos quando for útil ou entregue o painel com os campos em branco para edição no menu de compartilhamento. O relatório completo pode conter títulos, análises e links privados e deve ser entregue na conversa.
+
+Se o usuário pedir especificamente o arquivo de vídeo e houver navegador programável com gravação compatível, gere-o pelo botão de exportação no HTML e verifique o arquivo antes de entregá-lo. Use sempre o modelo incluído no plugin. Material sintético serve exclusivamente para testar ou demonstrar o layout e deve ser identificado como exemplo.

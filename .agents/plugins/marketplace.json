@@ -1,0 +1,20 @@
+{
+  "name": "retrospectiva-reunioes",
+  "interface": {
+    "displayName": "Retrospectiva de Reuniões"
+  },
+  "plugins": [
+    {
+      "name": "retrospectiva-de-reunioes",
+      "source": {
+        "source": "local",
+        "path": "./plugins/retrospectiva-de-reunioes"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

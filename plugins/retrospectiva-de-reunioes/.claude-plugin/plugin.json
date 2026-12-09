@@ -1,0 +1,9 @@
+{
+  "name": "retrospectiva-de-reunioes",
+  "version": "0.3.0",
+  "description": "Gere retrospectivas de reuniões de qualquer tipo, com painel interativo, CSV e destaques em vídeo e PNG.",
+  "author": {
+    "name": "Renan Nobles"
+  },
+  "displayName": "Retrospectiva de Reuniões"
+}
