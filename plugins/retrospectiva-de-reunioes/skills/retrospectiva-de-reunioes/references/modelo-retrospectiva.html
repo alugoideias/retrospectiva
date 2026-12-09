@@ -193,13 +193,16 @@ button.kw:hover,button.kw[aria-pressed=true]{border-color:var(--red-deep);backgr
 .benchmark-details summary{cursor:pointer;font-weight:750}
 .benchmark-details[open] summary{margin-bottom:7px}
 
+.brand [hidden]{display:none!important}
+.brand img{width:auto;height:34px;max-width:144px;object-fit:contain;background:#fff;border-radius:6px;padding:4px 7px}
+
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header class="hero" id="topo">
-  <div class="brand"><i></i>reuniões</div>
+  <div class="brand"><i id="brand-dot"></i><img id="brand-logo" alt="" hidden><span id="brand-name">reuniões</span></div>
   <div class="kicker">Retrospectiva de reuniões · <span id="periodo"></span></div>
   <h1 id="titulo"></h1>
   <p class="lead" id="lead"></p>
@@ -224,7 +227,7 @@ button.kw:hover,button.kw[aria-pressed=true]{border-color:var(--red-deep);backgr
 </div>
 
 <section id="panorama">
-  <div class="head"><div class="num">1</div><div><h2>Panorama do período</h2><p class="sub">Reuniões por mês. Ao filtrar por contexto, as reuniões correspondentes aparecem em vermelho.</p></div></div>
+  <div class="head"><div class="num">1</div><div><h2>Panorama do período</h2><p class="sub">Reuniões por mês. Ao filtrar por contexto, o gráfico destaca as reuniões correspondentes.</p></div></div>
   <div class="card"><div class="chart" id="c-mes"></div></div>
   <div class="card"><h3 style="margin:0;font-size:17px">Marcos do período</h3><ul class="timeline" id="c-marcos"></ul></div>
 </section>
@@ -347,6 +350,10 @@ button.kw:hover,button.kw[aria-pressed=true]{border-color:var(--red-deep);backgr
   <div class="share-controls">
     <span><label for="share-format">Formato</label><select id="share-format"><option value="story">Story · 9:16</option><option value="square">Quadrado · 1:1</option></select></span>
     <span><label for="share-slide">Prévia</label><select id="share-slide"></select></span>
+    <span id="share-keyword-style-group" hidden>
+      <label for="share-keyword-style">Estilo das palavras-chave</label>
+      <select id="share-keyword-style"><option value="tipografia">Tipografia</option><option value="orbita">Órbita</option><option value="podio">Pódio</option></select>
+    </span>
     <button class="btn" id="share-play" type="button">Reproduzir sequência</button>
   </div>
   <canvas id="share-canvas" width="1080" height="1920" role="img" aria-label="Prévia do cartão"></canvas>
@@ -3864,6 +3871,66 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   $('lead').hidden = !$('lead').textContent.trim();
 
 
+  const brandInput = D.meta.marca || {};
+  const hex = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim() : '';
+  const brand = {
+    name: typeof brandInput.nome === 'string' ? brandInput.nome.trim().slice(0, 80) : '',
+    primary: hex(brandInput.cor_primaria),
+    secondary: hex(brandInput.cor_secundaria)
+  };
+  const channels = (color) => [1, 3, 5].map((position) => Number.parseInt(color.slice(position, position + 2), 16));
+  const mix = (left, right, weight) => {
+    const other = channels(right);
+    return '#' + channels(left).map((part, i) => Math.round(part * (1 - weight) + other[i] * weight).toString(16).padStart(2, '0')).join('');
+  };
+  const luminance = (color) => {
+    const rgb = channels(color).map((value) => {
+      const unit = value / 255;
+      return unit <= .04045 ? unit / 12.92 : ((unit + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  };
+  function darkEnough(color) {
+    while (luminance(color) > .168) color = mix(color, '#000000', .12);
+    return color;
+  }
+  const primaryAccent = brand.primary || brand.secondary ? darkEnough(brand.primary || brand.secondary) : '#E30521';
+  if (brand.primary || brand.secondary) {
+    const secondary = brand.secondary || brand.primary;
+    const root = document.documentElement;
+    root.style.setProperty('--red', primaryAccent);
+    root.style.setProperty('--red-deep', mix(primaryAccent, '#000000', .26));
+    root.style.setProperty('--pink', mix(secondary, '#ffffff', .83));
+    root.style.setProperty('--pink-2', mix(secondary, '#ffffff', .94));
+    root.style.setProperty('--line', mix(secondary, '#ffffff', .89));
+    root.style.setProperty('--panel', mix(secondary, '#ffffff', .965));
+  }
+  if (brand.name) $('brand-name').textContent = brand.name;
+  const logo = brandInput.logo;
+  const allowedLogo = typeof logo === 'string' && logo.length <= 700000
+    && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(logo);
+  const brandLogo = allowedLogo ? $('brand-logo') : null;
+  if (brandLogo) {
+    brandLogo.addEventListener('load', () => {
+      brandLogo.hidden = false;
+      $('brand-dot').hidden = true;
+    });
+    brandLogo.src = logo;
+  }
+  function brandPalette(fallback, index) {
+    if (!brand.primary && !brand.secondary) return fallback;
+    const primary = brand.primary || brand.secondary;
+    const secondary = brand.secondary || primary;
+    const tone = index % 2 ? secondary : primary;
+    const support = index % 2 ? primary : secondary;
+    return [
+      mix(tone, '#100b16', .86 - (index % 3) * .05),
+      darkEnough(mix(tone, support, .38)),
+      mix(support, '#ffffff', .74)
+    ];
+  }
+
+
   // O vídeo usa somente os cartões selecionados e as métricas exibidas.
   function setupShare() {
     const dialog = $('share-dialog'), canvas = $('share-canvas'), ctx = canvas.getContext('2d');
@@ -3871,6 +3938,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     const png = $('share-png'), video = $('share-video'), native = $('share-native'), status = $('share-status');
     const picks = $('share-picks'), list = $('share-cards'), toggle = $('share-toggle');
     const deals = $('share-deals'), projects = $('share-projects');
+    const keywordStyle = $('share-keyword-style'), keywordStyleGroup = $('share-keyword-style-group');
     const segment = 3000;
     const fps = 30;
     const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(D.meta.inicio) && /^\d{4}-\d{2}-\d{2}$/.test(D.meta.fim)
@@ -3900,11 +3968,9 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         .sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'pt-BR'))
         .slice(0, 3);
     }
-    const approvedRanking = (approved, totals) => approvedEntries(approved, totals)
-      .map((entry, index) => (index + 1) + '. ' + entry.k + '  ·  ' + integer.format(entry.n));
-    const topics = approvedRanking(D.assuntos_compartilhaveis, temas);
+    const topics = approvedEntries(D.assuntos_compartilhaveis, temas);
     const keywords = approvedEntries(D.palavras_compartilhaveis, count(R, 'palavras'));
-    const commonTopics = approvedRanking(D.assuntos_compartilhaveis, benchmark);
+    const commonTopics = approvedEntries(D.assuntos_compartilhaveis, benchmark);
     const decimal = new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 2});
     function manualCount(input) {
       const value = input.valueAsNumber;
@@ -3921,11 +3987,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       {id: 'clientes', label: 'Clientes', colors: ['#06333e', '#11685b', '#a5f2ca'], content: () =>
         clientCount == null ? null : {value: integer.format(clientCount), counter: (progress) => integer.format(Math.round(clientCount * progress)), note: clientCount === 1 ? 'cliente identificado' : 'clientes identificados'}},
       {id: 'assuntos', label: 'Assuntos mais falados', colors: ['#3b102d', '#aa1238', '#ffb3ae'], content: () =>
-        topics.length ? {rows: topics, note: 'Reuniões em que cada assunto apareceu'} : null},
+        topics.length ? {entries: topics, note: 'Reuniões em que cada assunto apareceu'} : null},
       {id: 'palavras', label: 'Palavras-chave', colors: ['#361543', '#8c306a', '#ffe4a2'], content: () =>
-        keywords.length ? {keywordEntries: keywords, note: 'Reuniões em que cada palavra apareceu'} : null},
+        keywords.length ? {entries: keywords, note: 'Reuniões em que cada palavra apareceu'} : null},
       {id: 'benchmark', label: 'Temas em comum', colors: ['#272044', '#3d506b', '#bfe4ff'], content: () =>
-        commonTopics.length ? {rows: commonTopics, note: 'Presença entre ' + integer.format(nCli) + ' contextos identificados'} : null},
+        commonTopics.length ? {entries: commonTopics, note: 'Presença entre ' + integer.format(nCli) + ' contextos identificados'} : null},
       {id: 'mes', label: 'Mês com mais reuniões', colors: ['#312044', '#6b3e14', '#ffe2a4'], content: () =>
         peak ? {value: peakValue, rows: peakRows, note: integer.format(peak) + (peak === 1 ? ' reunião' : ' reuniões') + (peakRows.length ? ' por mês' : '')} : null},
       {id: 'negocios', label: 'Negócios fechados', colors: ['#18214d', '#255f9c', '#b9dcff'], content: () =>
@@ -3960,116 +4026,292 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     const videoAvailable = fixedFrames || !!supportedMime;
     video.disabled = !videoAvailable;
 
-    function centered(value, y, size, color, weight = 800) {
+
+    const clamp = (n) => Math.max(0, Math.min(1, n));
+    const ease = (n) => 1 - (1 - clamp(n)) ** 3;
+    const smooth = (n) => { const t = clamp(n); return t * t * (3 - 2 * t); };
+
+    function sceneText(value, x, y, size, color, align = 'center', maxWidth = 900, weight = 800) {
       ctx.font = weight + ' ' + size + 'px system-ui, sans-serif';
+      ctx.textAlign = align;
       ctx.fillStyle = color;
-      ctx.fillText(value, 540, y, 900);
+      ctx.fillText(value, x, y, maxWidth);
     }
 
-    function draw(index, elapsed = segment, animated = false) {
-      const card = sequence[index], height = canvas.height, [base, accent, light] = card.colors;
-      const {value, note, rows = [], counter, keywordEntries} = card.content();
-      const easeOut = (milliseconds, delay = 0) => 1 - (1 - Math.max(0, Math.min(1, (elapsed - delay) / milliseconds))) ** 3;
-      const enter = animated ? easeOut(780) : 1;
-      const background = ctx.createLinearGradient(0, 0, 1080, height);
-      background.addColorStop(0, base);
-      background.addColorStop(1, accent);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, 1080, height);
+    function shape(fill, x, y, width, height, radius = 0) {
+      ctx.fillStyle = fill;
+      if (!radius) { ctx.fillRect(x, y, width, height); return; }
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+      ctx.fill();
+    }
 
+    function circle(x, y, radius, color, width = 0, from = 0, to = 2 * Math.PI) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, from, to);
+      if (width) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); }
+      else { ctx.fillStyle = color; ctx.fill(); }
+    }
+
+    function clockScene(s) {
+      const {y, light, step, phase, value, data} = s;
+      const size = Math.min(326, y(.226));
+      const cy = y(.51);
       ctx.save();
-      const phase = elapsed / segment;
-      ctx.translate(810 + 136 * Math.sin(phase * Math.PI * 1.65 + index * .85), height * (.24 + .08 * Math.sin(phase * 3)));
-      ctx.rotate(-.62 + phase * .72 + (index % 3) * .19);
-      ctx.fillStyle = light;
-      ctx.globalAlpha = .24;
-      for (let i = 0; i < 9; i++) {
-        const spread = i * 64;
-        if (index % 2 === 0) {
-          ctx.beginPath();
-          ctx.roundRect(-95 - spread, -550, 22 + i * 9, 1300, 28);
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 110 + spread, 80 + spread * .73, 0, 0, 2 * Math.PI);
-          ctx.strokeStyle = light;
-          ctx.lineWidth = 5 + i * 2;
-          ctx.stroke();
-        }
+      ctx.translate(540, cy);
+      ctx.rotate(phase * .6);
+      for (let tick = 0; tick < 48; tick++) {
+        ctx.rotate(Math.PI / 24);
+        shape(tick % 4 === 0 ? light : '#ffffff60', -2, -size - 19, 4, tick % 4 === 0 ? 19 : 10, 2);
       }
       ctx.restore();
+      circle(540, cy, size - 24, '#ffffff26', 14);
+      circle(540, cy, size - 24, light, 14, -Math.PI / 2, 2 * Math.PI * step(80, 1400) - Math.PI / 2);
+      const angle = -Math.PI / 2 + Math.PI * 2 * phase;
+      circle(540 + (size - 24) * Math.cos(angle), cy + (size - 24) * Math.sin(angle), 10, '#fff');
+      sceneText(value, 540, cy + 39, Math.min(164, size * .66), '#fff', 'center', size * 1.72, 900);
+      sceneText(data.note, 540, y(.80), 38, light, 'center', 850, 650);
+    }
+
+    function clientsScene(s) {
+      const {y, light, step, phase, value, data} = s;
+      const offsets = [[-320, -.07], [-221, .135], [-122, -.17], [315, .055], [207, -.14], [92, .155]];
+      for (let i = 0; i < offsets.length; i++) {
+        const reveal = step(i * 110, 850);
+        const [dx, dy] = offsets[i];
+        const x = 540 + dx * (.34 + .66 * reveal) + 16 * Math.sin(phase * 5 + i);
+        const cy = y(.50 + dy * reveal) + 13 * Math.sin(phase * 7 + 2 * i);
+        ctx.save();
+        ctx.globalAlpha = reveal;
+        ctx.strokeStyle = '#ffffff58';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(540, y(.50)); ctx.lineTo(x, cy); ctx.stroke();
+        circle(x, cy, i % 2 ? 31 : 43, light, 5);
+        circle(x, cy, 7, light);
+        ctx.restore();
+      }
+      circle(540, y(.50), Math.min(132, y(.119)), s.base);
+      sceneText(value, 540, y(.53), 145, '#fff', 'center', 280, 900);
+      sceneText(data.note, 540, y(.76), 43, light, 'center', 850, 600);
+    }
+
+    function topicsScene(s) {
+      const {data, y, light, step} = s;
+      data.entries.forEach((entry, i) => {
+        const p = step(100 + i * 240, 870);
+        const cy = y(.35 + i * .143);
+        ctx.save();
+        ctx.globalAlpha = p;
+        ctx.translate((i % 2 ? -1 : 1) * (1 - p) * 430, 0);
+        ctx.translate(540, cy);
+        ctx.rotate((i % 2 ? .045 : -.038) * (2 - p));
+        shape(i === 0 ? light : '#ffffff23', -415, -34, 830, Math.min(97, y(.11)), 20);
+        const fg = i === 0 ? s.base : '#fff';
+        sceneText(String(i + 1).padStart(2, '0'), -373, 24, 50, fg, 'left', 85, 900);
+        sceneText(entry.k, -265, 24, 48, fg, 'left', 530, 850);
+        sceneText(integer.format(entry.n), 365, 24, 45, fg, 'right', 92, 800);
+        ctx.restore();
+      });
+      sceneText('Reuniões por assunto', 540, y(.80), 39, light, 'center', 850, 650);
+    }
+
+    function typeKeywords(s) {
+      const {data, y, light, step, phase} = s;
+      data.entries.forEach((entry, i) => {
+        const p = step(140 + i * 300, 920);
+        const cy = y(.365 + i * .146);
+        ctx.save();
+        ctx.globalAlpha = p;
+        ctx.translate(i % 2 ? -325 * (1 - p) : 325 * (1 - p), 0);
+        ctx.translate(540, cy);
+        ctx.rotate((i % 2 ? .075 : -.06) * (1.28 - .28 * p) + .012 * Math.sin(phase * 8 + i));
+        shape(i === 1 ? '#ffffff20' : light, -393, 22, 765 * p, 10, 5);
+        sceneText(entry.k.toLocaleUpperCase('pt-BR'), -392, 2, i === 0 ? 106 : 82, '#fff', 'left', 665, 950);
+        sceneText(integer.format(Math.round(entry.n * p)), 392, 4, 85, light, 'right', 122, 950);
+        ctx.restore();
+      });
+      sceneText('Reuniões que mencionaram cada palavra', 540, y(.80), 37, light, 'center', 900, 650);
+    }
+
+    function orbitKeywords(s) {
+      const {data, y, light, step, phase} = s;
+      const cx = 540, cy = y(.50);
       ctx.save();
-      ctx.strokeStyle = light;
-      ctx.globalAlpha = .35;
-      ctx.lineWidth = 10;
-      ctx.translate(60 + 70 * Math.sin(phase * Math.PI), height * (.78 + .06 * Math.sin(phase * 3.1)));
-      for (let ring = 0; ring < 4; ring++) {
-        const radius = 44 + ring * 50 + 20 * Math.sin(phase * Math.PI);
+      ctx.translate(cx, cy);
+      ctx.rotate(-.35 + .21 * Math.sin(phase * 5));
+      for (let i = 0; i < 3; i++) {
         ctx.beginPath();
-        ctx.arc(0, 0, radius, -.48, 2.6);
+        ctx.ellipse(0, 0, 205 + i * 91, y(.085 + i * .047), 0, 0, 2 * Math.PI);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff50';
         ctx.stroke();
       }
       ctx.restore();
-
-      ctx.textAlign = 'center';
-      centered('RETROSPECTIVA DE REUNIÕES', height * .15, 38, '#fff');
-      ctx.save();
-      ctx.translate(0, (1 - enter) * 105);
-      ctx.globalAlpha = enter;
-      centered(card.label.toLocaleUpperCase('pt-BR'), height * .37, 48, light);
-      if (keywordEntries) {
-        keywordEntries.forEach((entry, i) => {
-          const reveal = animated ? easeOut(1050, 230 + i * 260) : 1;
-          const y = height * (.453 + i * .085);
-          ctx.save();
-          ctx.globalAlpha = reveal;
-          ctx.translate((1 - reveal) * 150, 0);
-          ctx.font = '800 51px system-ui, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#fff';
-          ctx.fillText((i + 1) + '. ' + entry.k, 130, y, 690);
-          ctx.textAlign = 'right';
-          ctx.fillStyle = light;
-          ctx.fillText(integer.format(Math.round(entry.n * reveal)), 950, y, 105);
-          ctx.fillStyle = '#ffffff3b';
-          ctx.fillRect(130, y + 16, 820, 9);
-          ctx.fillStyle = light;
-          ctx.fillRect(130, y + 16, 820 * entry.n / keywordEntries[0].n * reveal, 9);
-          ctx.restore();
-        });
-      } else if (value !== undefined) {
-        const visibleValue = animated && counter ? counter(easeOut(1100, 160)) : value;
-        const scale = .84 + .16 * (animated ? easeOut(700, 110) : 1);
+      const locations = [[540, .38], [318, .54], [721, .65]];
+      data.entries.forEach((entry, i) => {
+        const p = step(120 + i * 230, 1050);
+        const [tx, ty] = locations[i];
+        const wave = phase * Math.PI * 2 + i * 2;
+        const x = cx + (tx - cx) * p + Math.sin(wave) * 29;
+        const py = cy + (y(ty) - cy) * p + Math.cos(wave) * y(.018);
+        const width = i === 0 ? 595 : 440;
         ctx.save();
-        ctx.translate(540, height * .55);
-        ctx.scale(scale, scale);
-        ctx.translate(-540, -height * .55);
-        centered(visibleValue, height * .55, value.length > 12 ? 94 : 178, '#fff', 900);
+        ctx.globalAlpha = p;
+        shape(i === 0 ? light : s.base, x - width / 2, py - 52, width, 103, 48);
+        sceneText(entry.k, x - 25, py + 15, i === 0 ? 63 : 50, i === 0 ? s.base : '#fff', 'center', width - 135, 850);
+        sceneText(integer.format(entry.n), x + width / 2 - 28, py + 14, 47, i === 0 ? s.base : light, 'right', 86, 900);
         ctx.restore();
-        rows.forEach((row, i) => centered(row, height * (.61 + i * .05), 40, '#fff', 650));
-      } else {
-        rows.forEach((row, i) => {
-          const appear = animated ? easeOut(560, 180 + i * 250) : 1;
-          ctx.save();
-          ctx.translate((1 - appear) * 150, 0);
-          ctx.globalAlpha = appear;
-          centered(row, height * (.47 + i * .073), 59, '#fff', 800);
-          ctx.restore();
-        });
+      });
+      sceneText('Reuniões que mencionaram cada palavra', 540, y(.80), 37, light, 'center', 900, 650);
+    }
+
+    function podiumKeywords(s) {
+      const {data, y, light, step} = s;
+      const one = data.entries.length === 1;
+      const two = data.entries.length === 2;
+      const positions = one ? [540] : two ? [363, 713] : [540, 253, 827];
+      const column = two ? 302 : 260;
+      const bottom = y(.735);
+      data.entries.forEach((entry, i) => {
+        const p = step(100 + i * 260, 1120);
+        const x = positions[i];
+        const h = y(.08 + .22 * (entry.n / data.entries[0].n)) * p;
+        const top = bottom - h;
+        ctx.save();
+        ctx.globalAlpha = p;
+        if (h >= 2) shape(i === 0 ? light : '#ffffff45', x - column / 2, top, column, h, 12);
+        sceneText('#' + (i + 1), x, bottom - y(.028), 50, i === 0 ? s.base : '#fff');
+        sceneText(entry.k, x, top - y(.062), 39, '#fff', 'center', column);
+        sceneText(integer.format(Math.round(entry.n * p)), x, top - y(.019), 48, light);
+        ctx.restore();
+      });
+      sceneText('Reuniões que mencionaram cada palavra', 540, y(.80), 37, light, 'center', 900, 650);
+    }
+
+    function benchmarkScene(s) {
+      const {data, y, light, step} = s;
+      data.entries.forEach((entry, i) => {
+        const p = step(80 + i * 255, 980);
+        const cy = y(.365 + i * .132);
+        const radius = Math.min(53, y(.047));
+        circle(170, cy, radius, '#ffffff40', 8);
+        circle(170, cy, radius, light, 8, -Math.PI / 2, (Math.PI * 2 * entry.n / nCli * p) - Math.PI / 2);
+        sceneText(integer.format(Math.round(entry.n * p)), 170, cy + 12, 37, '#fff');
+        sceneText(entry.k, 260 + (1 - p) * 76, cy + 15, 54, '#fff', 'left', 650, 900);
+      });
+      sceneText(data.note, 540, y(.80), 38, light, 'center', 850, 650);
+    }
+
+    function monthScene(s) {
+      const {data, y, light, step} = s;
+      const first = peakMonths[0];
+      const year = first.slice(0, 4);
+      const cellHeight = y(.077);
+      for (let i = 0; i < 12; i++) {
+        const key = year + '-' + String(i + 1).padStart(2, '0');
+        const x = 148 + (i % 4) * 200;
+        const top = y(.327 + Math.floor(i / 4) * .087);
+        const p = step(110 + i * 54, 600);
+        ctx.save();
+        ctx.globalAlpha = p;
+        shape(key === first ? light : '#ffffff22', x, top + (1 - p) * 30, 184, cellHeight, 11);
+        sceneText(MESES[i], x + 92, top + cellHeight * .68 + (1 - p) * 30, 33, key === first ? s.base : '#fff');
+        ctx.restore();
       }
-      centered(note, height * .72, 42, '#fff', 550);
+      sceneText(data.value, 540, y(.663), data.value.length > 14 ? 72 : 92, '#fff', 'center', 895, 900);
+      if (data.rows.length) sceneText(data.rows[0], 540, y(.719), 38, light, 'center', 850, 650);
+      sceneText(data.note, 540, y(.80), 40, light, 'center', 850, 650);
+    }
+
+    function dealsScene(s) {
+      const {data, y, light, step, phase, value} = s;
+      const p = step(130, 880);
+      ctx.save();
+      ctx.translate(540, y(.45));
+      ctx.rotate(-.15 * (1 - p) + .025 * Math.sin(phase * 7));
+      ctx.scale(.57 + .43 * p, .57 + .43 * p);
+      const radius = Math.min(153, y(.130));
+      circle(0, 0, radius, light, 15);
+      ctx.strokeStyle = light; ctx.lineWidth = 20; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-radius * .48, 0);
+      const check = step(400, 620);
+      if (check < .35) ctx.lineTo(-radius * (.48 - check * .58), check * radius * .75);
+      else { ctx.lineTo(-radius * .28, .26 * radius); ctx.lineTo(radius * (-.28 + (check - .35) * 1.18), radius * (.26 - (check - .35) * 1.05)); }
+      ctx.stroke();
       ctx.restore();
-      centered(dateLabel, height * .84, 34, '#fff', 550);
+      sceneText(value, 540, y(.69), 136, '#fff', 'center', 675, 950);
+      sceneText(data.note, 540, y(.80), 43, light, 'center', 850, 650);
+    }
+
+    function projectsScene(s) {
+      const {data, y, light, step, value} = s;
+      for (let i = 2; i >= 0; i--) {
+        const p = step(110 + (2 - i) * 225, 825);
+        ctx.save();
+        ctx.translate(540 + (1 - p) * (i % 2 ? -680 : 680), y(.46) - i * y(.072));
+        ctx.rotate((i - 1) * .085 + (1 - p) * .21);
+        ctx.globalAlpha = p;
+        shape(i === 0 ? light : '#ffffff42', -295, 0, 590, y(.116), 24);
+        shape(i === 0 ? s.base : '#ffffff8c', -242, y(.037), 297, 12, 5);
+        shape(i === 0 ? s.base : '#ffffff8c', -242, y(.061), 192, 9, 5);
+        ctx.restore();
+      }
+      sceneText(value, 540, y(.72), 126, '#fff', 'center', 680, 950);
+      sceneText(data.note, 540, y(.80), 41, light, 'center', 850, 650);
+    }
+
+    const keywordScenes = {tipografia: typeKeywords, orbita: orbitKeywords, podio: podiumKeywords};
+    const scenes = {horas: clockScene, clientes: clientsScene, assuntos: topicsScene, benchmark: benchmarkScene, mes: monthScene, negocios: dealsScene, projetos: projectsScene};
+
+    function draw(index, elapsed = segment, animated = false) {
+      const card = sequence[index];
+      const height = canvas.height, y = (ratio) => height * ratio;
+      const [base, accent, light] = brandPalette(card.colors, index);
+      const data = card.content();
+      const phase = clamp(elapsed / segment);
+      const step = (delay, length) => animated ? ease((elapsed - delay) / length) : 1;
+      const grad = ctx.createLinearGradient(index % 2 ? 1080 : 0, 0, index % 2 ? 0 : 1080, height);
+      grad.addColorStop(0, base); grad.addColorStop(1, accent);
+      shape(grad, 0, 0, 1080, height);
+      ctx.save();
+      ctx.globalAlpha = .135;
+      const drift = (animated ? phase : .64) * 245;
+      if (index % 2) {
+        circle(920 - drift * .62, y(.74), 488, light, 38);
+        circle(990 - drift * .62, y(.74), 401, light, 13);
+      } else {
+        ctx.translate(600 + drift, y(.5)); ctx.rotate(-.38);
+        for (let i = 0; i < 7; i++) shape(light, -720 + i * 150, -height, 24 + i * 5, height * 2, 16);
+      }
+      ctx.restore();
+      const brandText = brand.name || 'RETROSPECTIVA DE REUNIÕES';
+      const hasLogo = brandLogo?.complete && brandLogo.naturalWidth;
+      if (hasLogo) {
+        const match = Math.min(122 / brandLogo.naturalWidth, 50 / brandLogo.naturalHeight);
+        const logoWidth = brandLogo.naturalWidth * match, logoHeight = brandLogo.naturalHeight * match;
+        shape('#fff', 62, y(.075) - 39, 142, 67, 13);
+        ctx.drawImage(brandLogo, 133 - logoWidth / 2, y(.075) - 6 - logoHeight / 2, logoWidth, logoHeight);
+      }
+      sceneText(brandText, hasLogo ? 228 : 72, y(.088), 32, '#fff', 'left', hasLogo ? 610 : 700);
+      sceneText(String(index + 1).padStart(2, '0') + ' / ' + String(sequence.length).padStart(2, '0'), 1007, y(.088), 27, light, 'right', 144);
+      const enter = step(0, 730);
+      ctx.save();
+      ctx.globalAlpha = enter;
+      ctx.translate(0, 44 * (1 - enter));
+      const title = card.label.toLocaleUpperCase('pt-BR');
+      sceneText(title, 540, y(.233), title.length > 20 ? 54 : 67, '#fff', 'center', 925, 950);
+      ctx.restore();
+      const scene = card.id === 'palavras' ? keywordScenes[keywordStyle.value] : scenes[card.id];
+      const value = data.counter && animated ? data.counter(step(140, 1250)) : data.value;
+      scene({data, y, light, step, phase, base, value});
+      sceneText(dateLabel, 540, y(.882), 31, '#fff', 'center', 900, 520);
       const bar = Math.min(104, (700 - (sequence.length - 1) * 12) / sequence.length);
       const start = (1080 - (bar + 12) * sequence.length + 12) / 2;
       for (let i = 0; i < sequence.length; i++) {
         const x = start + i * (bar + 12);
-        ctx.fillStyle = '#ffffff55';
-        ctx.fillRect(x, height * .90, bar, 8);
         const fraction = i < index || (i === index && !animated) ? 1 : i === index ? phase : 0;
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(x, height * .90, bar * fraction, 8);
+        shape('#ffffff55', x, y(.918), bar, 7);
+        shape(light, x, y(.918), bar * fraction, 7);
       }
     }
 
@@ -4082,20 +4324,27 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       return (elapsed) => {
         const index = Math.min(sequence.length - 1, Math.floor(elapsed / segment));
         const local = elapsed - index * segment;
-        if (index !== lastIndex) {
-          snapshot.drawImage(canvas, 0, 0);
-          lastIndex = index;
-        }
+        if (index !== lastIndex) { snapshot.drawImage(canvas, 0, 0); lastIndex = index; }
         draw(index, local, true);
-        if (index && local < 740) {
-          const progress = local / 740;
-          const blend = progress * progress * (3 - 2 * progress);
-          ctx.globalAlpha = 1 - blend;
-          ctx.drawImage(previous, 0, 0);
-          ctx.globalAlpha = 1;
+        if (!index || local >= 610) return;
+        const blend = smooth(local / 610);
+        ctx.save();
+        ctx.globalAlpha = 1 - blend;
+        if (index % 3 === 1) {
+          ctx.translate(-canvas.width * .28 * blend, 0);
+        } else if (index % 3 === 2) {
+          const scale = 1 + .15 * blend;
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.scale(scale, scale);
+          ctx.translate(-canvas.width / 2, -canvas.height / 2);
+        } else {
+          ctx.translate(0, canvas.height * .18 * blend);
         }
+        ctx.drawImage(previous, 0, 0);
+        ctx.restore();
       };
     }
+
 
     const nativeAvailable = !!navigator.share && !!navigator.canShare?.({
       files: [new File([], 'retrospectiva.png', {type: 'image/png'})]
@@ -4108,6 +4357,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       cancelAnimationFrame(frame);
       play.textContent = 'Reproduzir sequência';
       const index = currentIndex();
+      keywordStyleGroup.hidden = !sequence.some((card) => card.id === 'palavras');
       canvas.hidden = index < 0;
       png.disabled = index < 0;
       native.hidden = index < 0 || !nativeAvailable;
@@ -4187,7 +4437,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     function lock(value) {
       exporting = value;
       picks.disabled = value;
-      [format, slide, play, deals, projects].forEach((control) => { control.disabled = value; });
+      [format, slide, play, deals, projects, keywordStyle].forEach((control) => { control.disabled = value; });
       video.disabled = value || !videoAvailable || !sequence.length;
       png.disabled = true;
       native.hidden = true;
@@ -4215,6 +4465,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       }
     });
     format.onchange = slide.onchange = showCard;
+    keywordStyle.onchange = () => {
+      slide.value = 'palavras';
+      showCard();
+    };
+    brandLogo?.addEventListener('load', () => { if (dialog.open && !exporting) showCard(); });
     play.onclick = () => {
       if (play.textContent === 'Parar prévia') { showCard(); return; }
       play.textContent = 'Parar prévia';
@@ -4305,6 +4560,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
       cancelAnimationFrame(frame);
       lock(true);
       const id = ++exportId;
+      if (brandLogo && !brandLogo.complete) {
+        await brandLogo.decode().catch(() => {});
+        if (id !== exportId) return;
+      }
       if (fixedFrames) {
         status.textContent = 'Preparando exportação…';
         const saved = await encodeAtFixedRate(id);
@@ -4396,8 +4655,8 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     const mk = (n, a) => { const e = document.createElementNS(ns, n); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
     rows.forEach((r, i) => {
       const x = 8 + i * step + (step - bw) / 2;
-      svg.append(mk('rect', {x, y: y(r.n), width: bw, height: H - b - y(r.n), rx: 7, fill: S.contexto ? '#ECE7E8' : '#E30521'}));
-      if (S.contexto && r.c) svg.append(mk('rect', {x, y: y(r.c), width: bw, height: H - b - y(r.c), rx: 7, fill: '#E30521'}));
+      svg.append(mk('rect', {x, y: y(r.n), width: bw, height: H - b - y(r.n), rx: 7, fill: S.contexto ? 'var(--line)' : primaryAccent}));
+      if (S.contexto && r.c) svg.append(mk('rect', {x, y: y(r.c), width: bw, height: H - b - y(r.c), rx: 7, fill: primaryAccent}));
       const v = mk('text', {x: x + bw / 2, y: y(r.n) - 7, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 800, fill: '#1B1B1F'}); v.textContent = S.contexto ? (r.c + ' de ' + r.n) : r.n; svg.append(v);
       const l = mk('text', {x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 12, fill: '#6B6B73'}); l.textContent = r.label; svg.append(l);
       const hit = mk('rect', {x: 8 + i * step, y: t, width: step, height: H - t - b, fill: 'transparent'});

@@ -30,6 +30,12 @@
 - **Projetos entregues:** conte projetos distintos com entrega final, aceite ou conclusão explicitamente registrados no período. Entregas intermediárias, revisões e múltiplas menções ao mesmo projeto não aumentam o total. Confirme quando a entrega ocorreu.
 - Use `resultados.negocios_fechados` e `resultados.projetos_entregues` com um inteiro não negativo quando a análise ou o usuário fornecerem um total sustentado. Use `null` quando não for possível confirmar. Zero representa um total conhecido de zero. Preserve evidência de apuração na conversa quando relevante, citando as reuniões correspondentes de modo conciso. Se faltarem os totais, informe isso no resumo. O usuário pode fornecer os números na conversa ou preenchê-los em **Editar negócios e projetos**. Os ajustes no diálogo duram enquanto o HTML estiver aberto. Para guardar ajustes ao reabrir, preencha o JSON e gere novamente o arquivo.
 
+## Identidade visual opcional
+
+Ao receber um pedido de personalização, use os dados da marca que o usuário forneceu ou materiais de referência que ele indicou. Preencha `meta.marca` com `nome`, `cor_primaria` e `cor_secundaria` (cores em `#RRGGBB`) e `logo` quando houver um arquivo adequado. Embuta o logotipo como URI de dados base64 PNG, JPEG ou WebP. Redimensione ou comprima se a URI ultrapassar 700.000 caracteres. Preserve a proporção e deixe o campo ausente quando não houver ativo fornecido ou aprovado. O painel e o vídeo usam as mesmas informações de marca, com contraste ajustado para manter a leitura. A identidade visual é opcional e as cenas do vídeo permanecem distintas.
+
+No diálogo de compartilhamento, a seleção **Estilo das palavras-chave** oferece Tipografia, Órbita e Pódio. A escolha vale para o cartão PNG e para esse trecho do vídeo.
+
 ## Esquema de dados
 
 ```json

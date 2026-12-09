@@ -28,6 +28,8 @@ Os provedores disponíveis variam de acordo com o assistente. Se você usar Fire
 
 ## Compartilhar
 
+O cartão de palavras-chave tem três estilos: Tipografia, Órbita e Pódio. Cada tipo de cartão tem composição e entrada próprias. Se solicitado, o painel e os cartões podem usar nome, logotipo e paleta da marca.
+
 Abra o relatório HTML em um navegador. Escolha os cartões em **Compartilhar retrospectiva**. O PNG corresponde à prévia e o vídeo inclui os cartões marcados, com três segundos por cartão. A exportação de vídeo usa os formatos suportados pelo navegador. Registre negócios fechados e projetos entregues no relatório ou preencha os totais no menu de compartilhamento.
 
 ## Exportação de vídeo
